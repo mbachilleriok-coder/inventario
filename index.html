@@ -227,6 +227,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 (function(){
 const K_REG='inv_manual_registros_v1',K_MAE='inv_maestro_v1',K_CFG='inv_config_v1',K_STK='inv_stock_pls_v1';
 const $=id=>document.getElementById(id);
+const APP_VER='7';
 let regs=[],mae={},maeMeta=null,cfg={},tieneStock=false,rawRows=null,editId=null,stk={},stkMeta=null,cur=null;
 function load(){
   try{regs=JSON.parse(localStorage.getItem(K_REG))||[]}catch(e){regs=[]}
@@ -327,7 +328,7 @@ const HDR='<tr><th>Código / Descripción / Posición</th><th class="num">Cant.<
 function renderTodo(){
   $('sReg').textContent=regs.length;$('sCod').textContent=new Set(regs.map(r=>r.cod)).size;$('sUni').textContent=fmt(regs.reduce((s,r)=>s+Number(r.cant||0),0));
   const u=regs.slice(-5).reverse();$('tUlt').innerHTML=u.length?HDR+u.map(filaReg).join(''):'<tr><td class="hint">Todavía no hay registros</td></tr>';
-  const n=Object.keys(mae).length;$('avEq').classList.toggle('hidden',!!cfg.eq);$('hdrSub').textContent=(cfg.eq?cfg.eq+' · ':'')+(cfg.dep||'Funciona sin internet')+' · '+(n?n+' productos en maestro':'sin maestro')+(hayStk()?' · '+Object.keys(stk).length+' pallets operador':'');
+  const n=Object.keys(mae).length;$('avEq').classList.toggle('hidden',!!cfg.eq);$('hdrSub').textContent='v'+APP_VER+' · '+(cfg.eq?cfg.eq+' · ':'')+(cfg.dep||'Funciona sin internet')+' · '+(n?n+' productos en maestro':'sin maestro')+(hayStk()?' · '+Object.keys(stk).length+' pallets operador':'');
 }
 function renderHist(){const q=norm($('fBus').value);
   const l=regs.filter(r=>!q||r.cod.includes(q)||r.pos.includes(q)||norm(r.desc).includes(q)||norm(r.lote).includes(q)||norm(r.obs).includes(q)).slice().reverse();
@@ -466,7 +467,11 @@ $('fFoto').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
   img.onerror=()=>toast('No se pudo abrir la foto');img.src=u});
 window._leerFoto=leerFoto;
 load();infoMae();infoStk();renderTodo();lookup();
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  const habia=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{try{r.update()}catch(e){}}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!habia)return;try{if(sessionStorage.getItem('swReload'))return;sessionStorage.setItem('swReload','1')}catch(e){}location.reload()});
+}
 })();
 </script>
 </body>
