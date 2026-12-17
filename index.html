@@ -227,7 +227,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 (function(){
 const K_REG='inv_manual_registros_v1',K_MAE='inv_maestro_v1',K_CFG='inv_config_v1',K_STK='inv_stock_pls_v1';
 const $=id=>document.getElementById(id);
-const APP_VER='7';
+const APP_VER='8';
 let regs=[],mae={},maeMeta=null,cfg={},tieneStock=false,rawRows=null,editId=null,stk={},stkMeta=null,cur=null;
 function load(){
   try{regs=JSON.parse(localStorage.getItem(K_REG))||[]}catch(e){regs=[]}
@@ -259,7 +259,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 });
 
 function lookup(){
-  const pp=norm($('fPos').value),ocup=pp?regs.filter(r=>r.pos===pp&&r.id!==editId):[];
+  const pp=posN($('fPos').value),ocup=pp?regs.filter(r=>posN(r.pos)===pp&&r.id!==editId):[];
   $('dPos').innerHTML=ocup.length?'<div class="aviso">⚠ Esta posición ya tiene cargado: <b>'+ocup.map(r=>esc(r.cod)+' × '+fmt(r.cant)).join(', ')+'</b>. Si es un error, corregilo desde Historial.</div>':'';
   const c=norm($('fCod').value),d=$('dDesc'),a=$('dAviso');a.innerHTML='';
   if(!c){d.className='desc vacio';d.textContent='La descripción aparece al escribir el código';return}
@@ -268,8 +268,8 @@ function lookup(){
   else if(ds){d.className='desc ok';d.innerHTML='<b>'+esc(ds)+'</b>'}
   else if(Object.keys(mae).length){d.className='desc no';d.textContent='⚠ Código no encontrado en el maestro (se puede guardar igual)'}
   else{d.className='desc vacio';d.textContent='Sin maestro cargado (se guarda solo el código)'}
-  const pos=norm($('fPos').value),prev=regs.filter(r=>r.cod===c&&r.id!==editId);
-  if(prev.length){const mp=prev.filter(r=>r.pos===pos);
+  const pos=posN($('fPos').value),prev=regs.filter(r=>r.cod===c&&r.id!==editId);
+  if(prev.length){const mp=prev.filter(r=>posN(r.pos)===pos);
     let h='<div class="aviso">Este código ya tiene '+prev.length+' registro(s), total '+fmt(prev.reduce((s,r)=>s+Number(r.cant||0),0))+'.';
     if(pos&&mp.length)h+=' <b>Ya se contó en esta posición ('+fmt(mp.reduce((s,r)=>s+Number(r.cant||0),0))+').</b>';a.innerHTML=h+'</div>'}
 }
@@ -295,7 +295,7 @@ const sig=(id,fn)=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.pr
 sig('fPls',()=>{const ok=cargarPls();if(ok){$('fCant').focus();$('fCant').select()}else $('fPos').focus()});sig('fPos',()=>$('fCod').focus());sig('fCod',()=>{lookup();$('fLote').focus()});sig('fLote',()=>$('fCant').focus());sig('fCant',guardar);sig('fObs',guardar);
 
 function guardar(){
-  const cod=norm($('fCod').value),pos=norm($('fPos').value),cs=$('fCant').value.replace(',','.'),cant=parseFloat(cs),lote=norm($('fLote').value);
+  const cod=norm($('fCod').value),pos=posN($('fPos').value),cs=$('fCant').value.replace(',','.'),cant=parseFloat(cs),lote=norm($('fLote').value);
   if(!cfg.eq){toast('Poné el nombre del equipo en Maestro / Exportar');vib(200);return}
   if(!cod){toast('Falta el código');$('fCod').focus();vib(200);return}
   if(!pos){toast('Falta la posición');$('fPos').focus();vib(200);return}
@@ -379,14 +379,14 @@ $('fStk').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;c
   rd.onload=ev=>{try{const wb=XLSX.read(ev.target.result,{type:'array',raw:false});const ws=wb.Sheets[wb.SheetNames[0]];
     const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});let hi=rows.findIndex(r=>r.filter(c=>String(c).trim()!=='').length>=2);if(hi<0)hi=0;
     const hdr=rows[hi].map((c,i)=>String(c).trim()||('Columna '+(i+1))),data=rows.slice(hi+1);
-    const campos=[{k:'pls',l:'Columna PLS / CONTENEDORA',w:['PLS','CONTENED','PALLET','LPN','SSCC']},{k:'ubi',l:'Columna POSICIÓN / UBICACIÓN',w:['UBIC','POSIC','DIRECC']},{k:'cod',l:'Columna CÓDIGO / ARTÍCULO',w:['ARTIC','COD','MATERIAL','SKU']},{k:'desc',l:'Columna DESCRIPCIÓN (opcional)',w:['DESC','DENOM','NOMBRE'],opt:1},{k:'lote',l:'Columna LOTE',w:['LOTE']},{k:'cant',l:'Columna CANTIDAD',w:['CANT','STOCK','SALDO','EXIST']},{k:'um',l:'Columna UM (opcional)',w:['UM','UNIDAD','U.M'],opt:1}];
+    const campos=[{k:'pls',l:'Columna PLS / CONTENEDORA',w:['PLS','CONTENED','PALLET','LPN','SSCC']},{k:'ubi',l:'Columna POSICIÓN (Display)',w:['DISPLAY','UBIC','POSIC','DIRECC']},{k:'cod',l:'Columna CÓDIGO / ARTÍCULO',w:['ARTIC','COD','MATERIAL','SKU']},{k:'desc',l:'Columna DESCRIPCIÓN (opcional)',w:['DESC','DENOM','NOMBRE'],opt:1},{k:'lote',l:'Columna LOTE',w:['LOTE']},{k:'cant',l:'Columna CANTIDAD',w:['CANTIDAD','CANT','STOCK','SALDO']},{k:'um',l:'Columna UM (opcional)',w:['UM','UNIDAD','U.M'],opt:1}];
     const opts=o=>(o?'<option value="-1">— ninguna —</option>':'')+hdr.map((x,i)=>`<option value="${i}">${esc(x)}</option>`).join('');
     const cont=$('mapStk');cont.innerHTML=campos.map(c=>`<label>${c.l}</label><select data-k="${c.k}">${opts(c.opt)}</select>`).join('')+'<button class="btn">Cargar stock del operador</button>';
-    const us=[];campos.forEach(c=>{let g=hdr.findIndex((x,i)=>!us.includes(i)&&c.w.some(w=>sinAc(x).includes(w)));if(g<0&&!c.opt)g=Math.max(0,hdr.findIndex((x,i)=>!us.includes(i)));if(g>=0)us.push(g);cont.querySelector(`[data-k=${c.k}]`).value=g});
+    const us=[];campos.forEach(c=>{let g=-1;for(const w of c.w){g=hdr.findIndex((x,i)=>!us.includes(i)&&sinAc(x)===w);if(g>=0)break}if(g<0)for(const w of c.w){g=hdr.findIndex((x,i)=>!us.includes(i)&&sinAc(x).includes(w));if(g>=0)break}if(g<0&&!c.opt)g=Math.max(0,hdr.findIndex((x,i)=>!us.includes(i)));if(g>=0)us.push(g);cont.querySelector(`[data-k=${c.k}]`).value=g});
     $('iStk').textContent='Archivo: '+f.name+' · '+data.length+' filas. Revisá las columnas y tocá "Cargar".';
     cont.querySelector('button').onclick=()=>{const m={};cont.querySelectorAll('select').forEach(s=>m[s.dataset.k]=+s.value);const v=(r,i)=>i>=0?String(r[i]==null?'':r[i]).trim():'';
       const nuevo={};let rep=0;data.forEach(r=>{const c=contN(v(r,m.pls));if(!c)return;const q=numAR(r[m.cant]);if(nuevo[c]){rep++;nuevo[c].cant=(nuevo[c].cant||0)+(q||0);return}
-        nuevo[c]={ubi:norm(v(r,m.ubi)),cod:norm(v(r,m.cod)),desc:v(r,m.desc),lote:norm(v(r,m.lote)),cant:q,um:norm(v(r,m.um))}});
+        nuevo[c]={ubi:posN(v(r,m.ubi)),cod:norm(v(r,m.cod)),desc:v(r,m.desc),lote:norm(v(r,m.lote)),cant:q,um:norm(v(r,m.um))}});
       stk=nuevo;stkMeta={archivo:f.name,fecha:ahora()};try{localStorage.setItem(K_STK,JSON.stringify({items:stk,meta:stkMeta}))}catch(ex){toast('⚠ Archivo muy grande para guardar en el celular')}
       cont.innerHTML='';infoStk();renderTodo();toast('Stock operador: '+Object.keys(stk).length+' pallets'+(rep?' ('+rep+' filas sumadas)':''))}}
     catch(err){toast('No se pudo leer el archivo');$('iStk').textContent='Error: '+err.message}};rd.readAsArrayBuffer(f)});

@@ -1,6 +1,6 @@
 // Guarda la herramienta en el celular para que abra sin internet.
 // Con internet siempre busca la versión nueva (sin copias viejas); sin internet usa la guardada.
-const CACHE = 'inventario-manual-v7';
+const CACHE = 'inventario-manual-v8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting()));
