@@ -1,6 +1,6 @@
 // Guarda la herramienta en el celular para que abra sin internet.
 // Con internet busca la versión nueva; sin internet usa la guardada.
-const CACHE = 'inventario-dalban-v1';
+const CACHE = 'inventario-manual-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
