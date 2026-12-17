@@ -1,0 +1,11 @@
+INVENTARIO DALBAN POR PALLET - archivos para publicar
+
+Subí ESTOS 5 ARCHIVOS a GitHub (descomprimidos, no el .zip):
+  index.html, sw.js, manifest.webmanifest, icon-192.png, icon-512.png
+
+No subas a GitHub el maestro ni el listado de stock: esos se cargan
+en cada celular desde la pestaña "Datos / Exportar".
+
+Cuando cambie la herramienta: volvé a subir index.html (y sw.js si cambia)
+en el mismo repositorio. Los celulares toman la versión nueva la próxima
+vez que abran la app con internet. Los registros guardados no se pierden.
